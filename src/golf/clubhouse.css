@@ -11,10 +11,19 @@ body:has(#lobby:not([hidden])) header {
   height: 72px;
   text-shadow: 0 2px 5px #082627;
 }
-body:has(#lobby:not([hidden])) .arc::before {
-  content: '‹';
-  font-size: 23px;
-  margin-right: 12px;
+.logotype span:first-child {
+  font-size: 1.14em;
+  letter-spacing: -0.06em;
+}
+.logotype span:first-child::before {
+  content: '';
+  position: absolute;
+  background: #fff4b7;
+  width: .59em;
+  height: .59em;
+  top: .06em;
+  left: 104%;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 body:has(#lobby:not([hidden])) .cab {
   font-size: 13px;
@@ -121,7 +130,7 @@ body:has(#lobby:not([hidden])) .cab {
   position: absolute;
   width: 1.52em;
   bottom: -0.06em;
-  right: -0.95em;
+  right: -1.36em;
   transform: skewX(14deg);
 }
 .arcade-list {
@@ -672,7 +681,7 @@ body:has(#lobby:not([hidden])) .cab {
     height: 32px;
   }
 }
-@media (max-height: 590px) and (min-width: 610px) {
+@media (max-height: 590px) and (min-width: 530px) and (orientation: landscape) {
   body:has(#lobby:not([hidden])) header {
     height: 42px;
   }
@@ -717,8 +726,14 @@ body:has(#lobby:not([hidden])) .cab {
     font-size: 10px;
   }
   #routing {
+    position: static;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #fff5;
     font-size: 14px;
+    width: 100%;
   }
+  #selection:has(#routing:not([hidden])) h2 { max-width: 100%; }
   #vista {
     background-position: 50% 60%;
   }
@@ -770,4 +785,83 @@ body:has(#lobby:not([hidden])) .cab {
   .arcade-list button {
     transition: none;
   }
+}
+
+#daily {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #073738ee;
+  border: 1px solid #ffc957;
+  border-radius: 3px;
+  color: #ffda76;
+  padding: 8px 14px;
+  font: italic 800 19px/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 #00272b;
+  transform: skewX(-7deg);
+}
+#daily svg { width: 22px; }
+#daily strong {
+  border-left: 1px solid #779c8b;
+  padding-left: 12px;
+  color: #fff6d7;
+  font: 13px var(--mono);
+  letter-spacing: .04em;
+}
+body:not(:has(#lobby:not([hidden]))) #daily,
+body:has(#lobby:not([hidden])) header:has(#daily:not([hidden])) .cab { display: none; }
+#daily:hover, #daily:focus-visible { background: #14514c; border-color: #fff5ca; }
+#resume {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--honey);
+  color: var(--night);
+  border: 0;
+  padding: 9px;
+  font: italic 800 18px var(--title);
+  text-transform: uppercase;
+}
+#resume:hover { background: var(--milk); }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  #daily { padding: 7px 11px; font-size: 17px; gap: 6px; }
+  #daily strong { display: none; }
+  #daily svg { width: 18px; }
+}
+@media (max-height: 590px) and (min-width: 530px) and (orientation: landscape) {
+  #daily { font-size: 16px; padding: 5px 9px; }
+}
+@media (max-width: 540px) and (max-height: 720px) and (orientation: portrait) {
+  #lobby { padding: 54px 0 8px; gap: 10px; }
+  .title-side { gap: 5.4svh; }
+  .arcade-list { gap: 6px; width: 71vw; }
+  .arcade-list button { height: clamp(38px, 6.7svh, 48px); }
+  #selection { padding: 8px 12px; }
+  #selection h2 { font-size: 22px; margin: 3px 0; }
+  #selection small, #details { font-size: 9px; }
+  #routing { font-size: 12px; margin: 0; padding: 6px 0; }
+}
+
+/* Local play adds LAN and the editor to the same menu. */
+.arcade-list:has(button:nth-child(6)) {
+  gap: clamp(4px, .85svh, 10px);
+}
+.arcade-list:has(button:nth-child(6)) button {
+  height: clamp(36px, 6.35svh, 80px);
+}
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) and (min-height: 591px) {
+  .title-side:has(.arcade-list button:nth-child(6)) {
+    padding-block: clamp(64px, 10svh, 83px) 54px;
+  }
+  .title-side:has(.arcade-list button:nth-child(6)) .logotype {
+    font-size: min(7.1vw, 10.4svh, 132px);
+    margin-bottom: 5svh;
+  }
+}
+@media (max-height: 590px) and (min-width: 530px) and (orientation: landscape) {
+  .title-side:has(.arcade-list button:nth-child(6)) { padding-block: 47px 8px; }
+  .title-side:has(.arcade-list button:nth-child(6)) .logotype { margin-bottom: 4svh; }
+  .arcade-list:has(button:nth-child(6)) { width: max(34vw, 190px); }
+  .arcade-list:has(button:nth-child(6)) button { height: clamp(26px, 8svh, 48px); }
 }

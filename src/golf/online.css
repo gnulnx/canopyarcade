@@ -1,0 +1,26 @@
+.online-round-details strong {
+  display: block;
+  font-size: 1.25rem;
+}
+.online-round-details strong + p {
+  margin: .25rem 0 1rem;
+}
+.online-invite-link label {
+  display: block;
+  font-weight: 600;
+  margin: 0 0 .35rem;
+}
+.online-invite-link input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.online-invite-link input + p,
+.online-copy-status {
+  font-size: .875rem;
+  margin: .5rem 0 0;
+}
+.online-copy-status {
+  min-height: 1.25em;
+}

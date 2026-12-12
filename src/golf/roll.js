@@ -80,9 +80,15 @@ export function traceRoll(hole, terrain, origin, from, direction, reach, air, sp
     }
     const slope = gradient(terrain.height, p.x, p.z)
     const grade = Math.hypot(slope.x, slope.z)
-    const drag = resistance[material]
     const g = gravity / (1 + grade * grade)
     const speed = Math.hypot(vx, vz)
+    let drag = resistance[material]
+    // Long grass catches a ball running down a bank. Use the grade along
+    // its path so cross-slope rolls and uphill recoveries keep their pace.
+    if (material === 'Rough' && speed > 0) {
+      const downhill = -(slope.x * vx + slope.z * vz) / speed
+      drag += Math.min(0.15, 0.4 * Math.max(0, downhill - resistance.Fairway))
+    }
     let u = vx - g * slope.x * dt,
       v = vz - g * slope.z * dt
     const accelerated = Math.hypot(u, v)

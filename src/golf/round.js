@@ -20,7 +20,7 @@ export function range(h, p, club) {
   return club.yards
 }
 // Wind is stable over a hole, so both players face the same conditions.
-function newWind() {
+export function newWind() {
   return { heading: Math.random() * 2 * Math.PI, mph: 5 + Math.floor(Math.random() * 14) }
 }
 export function windAt(round) {

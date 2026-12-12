@@ -1,0 +1,222 @@
+#modal.score-sheet {
+  --pine: #073737;
+  --sun: #ffd36b;
+  --gutter: clamp(10px, 3vw, 25px);
+  --type: 'Barlow Condensed', sans-serif;
+  background: var(--pine);
+  width: min(630px, 96vw);
+  max-width: 96vw;
+  max-height: 95dvh;
+  color: #fff7da;
+  padding: 0;
+  border: 1px solid #f2c965;
+  box-shadow: 0 18px 60px #001a20a8;
+  text-transform: uppercase;
+}
+#modal.score-sheet::backdrop {
+  background: #001f27a1;
+  backdrop-filter: blur(3px);
+}
+.score-sheet #modalHead {
+  padding: 22px var(--gutter);
+  background:
+    linear-gradient(95deg, #032f32 3%, #062f35e3 29%, #002a3320 95%),
+    var(--scenery) center 30% / cover;
+  border-top: 4px solid var(--sun);
+  text-shadow: 1px 2px 3px #00232d;
+  overflow-wrap: anywhere;
+}
+.score-sheet #modalKicker {
+  color: var(--sun);
+  font-size: clamp(10px, 2.4vw, 12px);
+}
+.score-sheet #modalTitle {
+  font: italic 800 clamp(30px, 7.6vw, 48px) / 1 var(--type);
+  margin: 6px 0 0;
+  text-shadow:
+    2px 3px #002a35,
+    0 1px 8px #002a35;
+}
+.score-sheet #modalBody {
+  max-height: none;
+  overflow: visible;
+  background: #fcf5df;
+  color: var(--pine);
+}
+.card-summary,
+.card-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font: 700 clamp(16px, 3.7vw, 19px) / 1.2 var(--type);
+  padding: 9px var(--gutter);
+}
+.card-summary {
+  background: var(--sun);
+  letter-spacing: 0.04em;
+}
+.card-summary strong {
+  font: italic 800 1.13em/1 var(--type);
+  white-space: pre-wrap;
+}
+.score-lines table {
+  margin: 16px auto 0;
+  width: calc(100% - 2 * var(--gutter));
+  font: 700 clamp(15px, 3.8vw, 20px) / 1 var(--type);
+  table-layout: fixed;
+}
+.score-lines :is(th, td) {
+  padding: 5px 0;
+  border: 1px solid #b5bba3;
+  text-align: center;
+  height: 1.95em;
+}
+.score-lines tr:first-child {
+  color: #fff6da;
+  background: #155048;
+}
+.score-lines tr:nth-child(2) {
+  background: #e9e8d2;
+}
+.score-lines :is(th, td):is(:first-child, :last-child) {
+  width: 13%;
+  font-size: 0.87em;
+  letter-spacing: 0.035em;
+}
+.score-lines :is(td, th).played {
+  background: #ffe29a;
+  color: #073737;
+}
+.score-lines tr:first-child .played {
+  color: #fff;
+  background: #b04427;
+}
+.score-lines td span {
+  display: inline-grid;
+  place-items: center;
+  width: min(1.44em, 5.7vw);
+  aspect-ratio: 1;
+}
+.score-lines .under,
+.score-lines .over {
+  border: 1.5px solid currentColor;
+  color: #244e74;
+}
+.score-lines .under {
+  color: #ac391c;
+  border-radius: 50%;
+}
+.score-lines .double {
+  outline: 1px solid;
+  outline-offset: 1px;
+}
+.card-total {
+  margin: 12px var(--gutter) 0;
+  padding: 0 0 12px;
+  font-size: clamp(18px, 4vw, 23px);
+}
+.card-total span {
+  font: bold 12px var(--mono);
+  letter-spacing: 0.08em;
+  margin-right: auto;
+}
+.card-total b {
+  white-space: pre;
+  font-weight: 700;
+}
+.card-total em {
+  background: var(--pine);
+  color: #fff8de;
+  display: inline-block;
+  text-align: center;
+  min-width: 2em;
+  margin-left: 8px;
+  padding: 2px 6px;
+  font-style: normal;
+}
+.score-lines p {
+  margin: 0;
+  padding: 0 var(--gutter) 12px;
+  text-transform: none;
+}
+.score-sheet #modalActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  padding: 15px var(--gutter);
+  gap: 8px;
+}
+.score-sheet #modalActions button {
+  margin: 0;
+  padding: 11px clamp(8px, 3vw, 24px);
+  font: italic 800 clamp(17px, 4.4vw, 21px) / 1 var(--type);
+  text-transform: uppercase;
+  transform: skewX(-7deg);
+  border-radius: 0;
+  background: transparent;
+  color: #fff8db;
+  border: 1px solid #829b86;
+}
+.score-sheet #modalActions button.primary {
+  color: #062e33;
+  background: linear-gradient(#ffe291, #ffbf45);
+  border-color: #fff1af;
+  box-shadow: 0 3px #c8662b;
+}
+.score-sheet #modalActions .primary::after {
+  content: '  ›';
+  margin-left: 0.7em;
+}
+.score-sheet #modalActions button:hover {
+  background: #fff4cb;
+  color: #063637;
+}
+.score-sheet #modalActions button:focus-visible {
+  outline: 2px solid #fff5cf;
+}
+@media (max-height: 510px) {
+  .score-sheet #modalHead {
+    padding-block: 8px;
+  }
+  .score-sheet #modalTitle {
+    font-size: 28px;
+  }
+  .score-lines table {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  .score-sheet #modalActions {
+    padding-block: 10px;
+  }
+  .card-total {
+    margin-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+.score-sheet #modalActions { flex-wrap: wrap; }
+.share-actions { display: flex; gap: 10px; padding: 0 var(--gutter) 14px; }
+.share-actions button {
+  flex: 1;
+  background: #e8eddd;
+  border: 1px solid #b5bba3;
+  font: 700 17px var(--type);
+  padding: 9px 6px;
+  text-transform: uppercase;
+}
+.share-actions button:hover { background: #ffe395; }
+.share-status:empty { display: none; }
+.share-status textarea { width: 100%; height: 6em; }
+
+/* Reserve a full row for the main action on narrow, three-button cards. */
+@media (max-width: 380px) {
+  .score-sheet #modalActions:has(button:nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    padding-inline: 16px;
+  }
+  .score-sheet #modalActions .primary { grid-column: 1 / -1; }
+}

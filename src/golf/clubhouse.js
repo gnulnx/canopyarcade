@@ -44,7 +44,10 @@ export function clubhouse(library, onSelect) {
       : stats(course)
     $('vista').style.backgroundImage = 'url("' + (h && preview ? preview(h) : art) + '")'
     $('routing').hidden = course !== tideline
-    $('soloLabel').textContent = h ? 'Practice solo' : 'Play solo'
+    $('playRanked').hidden = $('rankings').hidden || Boolean(h) ||
+      (course !== tideline && course !== coastalNine)
+    if (actions[active].hidden) highlight(0)
+    $('soloLabel').textContent = h ? (h.layout === 'stormbreak' ? 'Play Stormbreak' : 'Practice solo') : 'Quick play'
     onSelect(h ? { name: course.name, practice: holeIndex + 1, holes: [h] } : course)
   }
   function load(id, layout) {
@@ -199,7 +202,11 @@ export function clubhouse(library, onSelect) {
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      highlight(active + (e.key === 'ArrowDown' ? 1 : -1), true)
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      let next = active
+      do next = (next + step + actions.length) % actions.length
+      while (actions[next].hidden)
+      highlight(next, true)
     } else if (e.key === 'Enter' && !e.repeat && document.activeElement === document.body) {
       e.preventDefault()
       actions[active].click()

@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blankHole, distance, bearing, stormbreak, tideline, lie } from '../src/golf/course.js'
-import { clubs, range, newRound, sampleShot, takeShot } from '../src/golf/round.js'
-import { traceRoll } from '../src/golf/roll.js'
+import { blankHole, coastalNine, distance, bearing, stormbreak, tideline, lie } from '../src/golf/course.js'
+import { clubs, range, playingDistance, newRound, sampleShot, takeShot } from '../src/golf/round.js'
+import { createTerrain } from '../src/golf/terrain.js'
+import { traceRoll, puttYards } from '../src/golf/roll.js'
 
 const h = blankHole(1)
 const flat = { height: () => 0 }
@@ -70,4 +71,43 @@ test('Hayfield gives a running drive a long downslope ride', () => {
   })
   assert.ok(distance(s.air.end, s.to) > 45)
   assert.ok(distance(s.air.end, s.to) < 95)
+})
+
+test('a steep rough bank checks downhill rolls while the fairway stays fast', () => {
+  const slope = { height: (_, z) => 0.5 * z }
+  const run = (x, terrain) => {
+    const p = { x, z: -100 }
+    return distance(p, traceRoll(h, terrain, p, p, forward, 6, null).to)
+  }
+  const rough = run(-32, slope)
+  assert.ok(rough > run(-32, flat) && rough < 5)
+  assert.ok(run(0, slope) > 20)
+})
+
+test('Harbour Mouth holds five-yard putts at suggested pace and accepts an uphill wedge', () => {
+  const hole = coastalNine.holes[4]
+  const course = { holes: [hole] }
+  const { height } = createTerrain(hole)
+  const at = (p) => height(p.x, p.z)
+  for (let i = 0; i < 32; i++) {
+    const a = i * Math.PI / 16
+    const from = { x: hole.pin.x + 5 * Math.cos(a), z: hole.pin.z + 5 * Math.sin(a) }
+    const round = newRound(course)
+    round.players[0].ball = from
+    const power = puttYards(5, at(hole.pin) - at(from)) / clubs[5].yards
+    const shot = takeShot(course, round, { club: 5, power, aim: bearing(from, hole.pin) })
+    assert.equal(lie(hole, shot.to), 'Green')
+    assert.ok(distance(from, shot.to) < 9, 'runaway putt at angle ' + a)
+  }
+  const from = { x: hole.pin.x, z: hole.pin.z + 35 }
+  const rise = at(hole.pin) - at(from)
+  assert.ok(rise > 5)
+  const power = playingDistance(35, rise, clubs[4]) / range(hole, from, clubs[4])
+  for (const factor of [0.95, 1, 1.05]) {
+    const round = newRound(course)
+    round.wind = { heading: 0, mph: 0 }
+    round.players[0].ball = from
+    const shot = takeShot(course, round, { club: 4, power: power * factor, aim: 0 })
+    assert.equal(lie(hole, shot.to), 'Green')
+  }
 })

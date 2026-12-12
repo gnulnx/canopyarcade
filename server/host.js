@@ -1,8 +1,12 @@
+import { isBuiltin } from 'node:module'
+import { rankings } from './rankings.js'
+import { privateMatches } from './private-matches.js'
 import { execSync } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer, get } from 'node:http'
 import { isIPv4 } from 'node:net'
-import { networkInterfaces } from 'node:os'
+import { networkInterfaces, tmpdir } from 'node:os'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { NeonRoom } from './neon-room.js'
@@ -29,6 +33,11 @@ export function createArcadeHost({
   hostname = '0.0.0.0',
   reconnectMs = 120000,
   inputTimeoutMs = INPUT_TIMEOUT_MS,
+  dataDir,
+  golfLan = process.env.ASTRALINKS_LAN !== '0',
+  publicOrigin = process.env.ASTRALINKS_PUBLIC_ORIGIN,
+  inviteMs,
+  maxRooms,
 } = {}) {
   let closing = false
   const addresses = Object.entries(networkInterfaces()).flatMap(([name, items]) =>
@@ -42,12 +51,26 @@ export function createArcadeHost({
       invite: base + '?lan=1',
       coopInvite: base + '?lan=coop',
       lumenInvite: base + 'lumen.html?lan=coop',
-      golfInvite: base + 'golf.html?lan=1',
+      golfInvite: golfLan ? base + 'golf.html?lan=1' : null,
       neonInvite: base + 'neon.html',
     }
   }
+  const configuredOrigin = publicOrigin && new URL(publicOrigin).origin
+  if (configuredOrigin && !/^https?:/.test(configuredOrigin)) throw Error('Invalid golf origin')
+  function inviteUrl(request, key) {
+    const url = new URL('/golf.html', configuredOrigin || request.headers.origin || 'http://' + request.headers.host)
+    if (!configuredOrigin && hostname === '0.0.0.0' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
+      url.hostname = lanAddress
+    url.hash = new URLSearchParams({ invite: key }).toString()
+    return url.href
+  }
+  // CLI launches pass a persistent directory. Embedded test hosts get isolated state.
+  const golfDir = dataDir ?? mkdtempSync(resolve(tmpdir(), 'canopy-golf-'))
+  const matches = golfLan && privateMatches(golfDir, { reconnectMs, inviteMs, maxRooms, inviteUrl })
+  const board = isBuiltin('node:sqlite') && rankings(golfDir)
   const app = express()
   app.disable('x-powered-by')
+  if (board) app.use('/api/rankings', board)
   app.get('/arcade/info', (_req, res) => res.set('Cache-Control', 'no-store').json(info()))
   app.use(express.static(root, { setHeaders(res, path) {
     res.set('Cache-Control', path.startsWith(resolve(root, 'assets') + '/') ? 'public, max-age=31536000, immutable' : 'no-cache')
@@ -64,13 +87,18 @@ export function createArcadeHost({
   }
   sockets.on('connection', (socket, request) => {
     socket.on('error', () => socket.terminate())
+    const mode = new URL(request.url, 'http://localhost').searchParams.get('mode') || 'turns'
+    if (mode === 'golf' && !golfLan) return socket.close(1008, 'Golf LAN disabled')
     // A browser on another site cannot silently take a seat at the cabinet.
     if (request.headers.origin) {
       try {
-        if (
-          new URL(request.headers.origin).hostname !==
-          new URL('http://' + request.headers.host).hostname
-        ) {
+        const origin = new URL(request.headers.origin)
+        const host = new URL('http://' + request.headers.host)
+        const allowed = mode === 'golf'
+          ? ['http:', 'https:'].includes(origin.protocol) &&
+            (origin.host === host.host || origin.origin === configuredOrigin)
+          : origin.hostname === host.hostname
+        if (!allowed) {
           socket.close(1008, 'Open the game to join')
           return
         }
@@ -79,7 +107,6 @@ export function createArcadeHost({
         return
       }
     }
-    const mode = new URL(request.url, 'http://localhost').searchParams.get('mode') || 'turns'
     if (mode === 'neon') {
       socket.alive = true
       socket.on('pong', () => { socket.alive = true })
@@ -92,6 +119,7 @@ export function createArcadeHost({
     }
     const { table, seats, online, broadcast, end } = cabinets[mode]
     let seatId = -1
+    let privateSeat
     socket.alive = true
     socket.on('pong', () => {
       socket.alive = true
@@ -100,7 +128,7 @@ export function createArcadeHost({
       if (seatId < 0) socket.close(1008, 'Join timed out')
     }, 10000)
     socket.on('message', (buffer) => {
-      if (buffer.length > 1024 && (mode !== 'golf' || seatId >= 0)) return socket.close(1009)
+      if (buffer.length > 1024 && (mode !== 'golf' || seatId >= 0 || privateSeat)) return socket.close(1009)
       let msg
       try {
         msg = JSON.parse(buffer)
@@ -108,11 +136,18 @@ export function createArcadeHost({
         return
       }
       if (!msg || typeof msg !== 'object') return
+      if (privateSeat) return privateSeat.command(msg)
       if (seatId === -1) {
         if (msg.type !== 'join') return
         if (msg.protocol !== PROTOCOL_VERSION || (mode === 'lumen') !== (msg.game === 'lumen') || (mode === 'golf') !== (msg.game === 'golf')) {
           socket.send(JSON.stringify({ type: 'ended', reason: 'updated' }))
           socket.close(1000, 'Reload the game')
+          return
+        }
+        if (mode === 'golf' && Object.hasOwn(msg, 'private')) {
+          if (!matches) return socket.close(1008, 'Private rounds unavailable')
+          privateSeat = matches.open(socket, request, msg)
+          clearTimeout(joinDeadline)
           return
         }
         let old = seats.findIndex((s) => s && s.token === msg.token)
@@ -181,7 +216,9 @@ export function createArcadeHost({
     })
     socket.on('close', () => {
       clearTimeout(joinDeadline)
-      if (closing || seatId < 0 || seats[seatId]?.socket !== socket) return
+      if (closing) return
+      if (privateSeat) return privateSeat.disconnect()
+      if (seatId < 0 || seats[seatId]?.socket !== socket) return
       const seat = seats[seatId]
       seat.socket = null
       table.pause()
@@ -208,6 +245,7 @@ export function createArcadeHost({
       elapsed = Math.min(0.12, (now - previous) / 1000)
     previous = now
     neon.tick(elapsed)
+    if (matches) matches.tick()
     for (const cabinet of Object.values(cabinets)) {
       const { table, seats } = cabinet
       if (table.mode === 'golf') {
@@ -244,7 +282,9 @@ export function createArcadeHost({
     return 'http://127.0.0.1:' + server.address().port
   }
   async function close() {
+    if (closing) return
     closing = true
+    if (matches) matches.close()
     clearInterval(timer)
     clearInterval(heartbeat)
     for (const cabinet of Object.values(cabinets))
@@ -257,6 +297,8 @@ export function createArcadeHost({
         server.closeAllConnections()
       })
     }
+    if (board) board.close()
+    if (dataDir == null) rmSync(golfDir, { recursive: true, force: true })
   }
   return { server, sockets, cabinets, listen, close, info }
 }
@@ -298,8 +340,8 @@ function printLinks(url, { invite, coopInvite, lumenInvite, golfInvite, neonInvi
   if (neonInvite) console.log('NEON EXCITE LAN grid  ' + neonInvite)
   console.log('Two computers: climb together  ' + coopInvite)
   console.log('Two computers: take turns  ' + invite)
-  if (golfInvite) console.log('Tideline Links: play a LAN round  ' + golfInvite)
-  else console.log('Restart the running host to enable Tideline Links golf.')
+  if (golfInvite) console.log('AstraLinks LAN round  ' + golfInvite)
+  if (!isBuiltin('node:sqlite')) console.log('Use Node 24 for AstraLinks rankings and Daily Hole.')
   if (lumenInvite) console.log('Lumen Drift: fly together  ' + lumenInvite)
   else console.log('Restart the running host to enable Lumen Drift co-op.')
 }
@@ -326,7 +368,8 @@ export async function start(port = configuredPort()) {
     }
   }
 
-  const host = createArcadeHost({ port })
+  const dataDir = process.env.ASTRALINKS_DATA || fileURLToPath(new URL('../data/golf/', import.meta.url))
+  const host = createArcadeHost({ port, dataDir })
   try {
     const url = await host.listen()
     // Claim the port first and serve queued requests after the build finishes.

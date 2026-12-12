@@ -1,0 +1,240 @@
+#board {
+  --title: 'Barlow Condensed', sans-serif;
+  width: min(640px, 95vw);
+  max-width: 95vw;
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid #ffda86;
+  background: #063434;
+  color: #fff6da;
+  box-shadow: 0 22px 60px #001f2fcc;
+}
+#board::backdrop {
+  background: #001f29a8;
+  backdrop-filter: blur(4px);
+}
+.board-top {
+  position: relative;
+  background:
+    linear-gradient(95deg, #032c34 5%, #032c34b8 55%, transparent),
+    url('/art/stormbreak-cove.webp') center 47% / cover;
+  padding: 24px;
+  border-top: 4px solid #ffc55a;
+}
+#board[data-course='stock'] .board-top {
+  background-image:
+    linear-gradient(95deg, #032c34 5%, #032c34b8 55%, transparent), url('/art/tideline-links.webp');
+}
+.board-top small {
+  color: #ffd879;
+}
+.board-top h2 {
+  text-transform: uppercase;
+  margin: 6px 0 0;
+  font: italic 800 clamp(30px, 8vw, 48px) / 1 var(--title);
+  text-shadow: 2px 3px #042833;
+}
+#board button {
+  margin: 0;
+  border-radius: 0;
+  text-transform: uppercase;
+  font: italic 800 19px var(--title);
+}
+#boardClose {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #073535;
+  border: 1px solid #ffdc85;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+#boardCourses {
+  display: flex;
+}
+#boardCourses button {
+  flex: 1;
+  background: #134948;
+  border: 0;
+  color: #fff6de;
+}
+#boardCourses button[aria-pressed='true'],
+#board #rankStart {
+  background: linear-gradient(#ffe498, #ffbf42);
+  color: #052f32;
+  border: none;
+}
+#board button:hover {
+  filter: brightness(1.18);
+}
+.board-paper {
+  background: #fff6de;
+  color: #103937;
+}
+#boardInfo {
+  padding: 12px 16px;
+  text-align: center;
+  font: 700 clamp(14px, 3vw, 17px) var(--title);
+  text-transform: uppercase;
+  white-space: pre-wrap;
+}
+#standings {
+  max-height: 34svh;
+  overflow: auto;
+}
+#standings :is(th, td) {
+  text-align: center;
+  padding: 9px 4px;
+  font: 700 18px var(--title);
+}
+#standings :is(th, td):nth-child(2) {
+  text-align: left;
+  width: 44%;
+  overflow-wrap: anywhere;
+}
+#standings th {
+  background: #12514b;
+  color: #fff8de;
+  position: sticky;
+  top: 0;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+#standings .mine {
+  background: #ffe29b;
+}
+#standings td:first-child {
+  color: #a44222;
+}
+.first-tee {
+  padding: clamp(24px, 6vh, 50px) 10px;
+  text-align: center;
+  font: italic 800 clamp(23px, 5vw, 31px) var(--title);
+  text-transform: uppercase;
+}
+.first-tee p {
+  font:
+    16px Barlow,
+    sans-serif;
+  margin: 6px 0;
+  text-transform: none;
+}
+#rankEntry:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  justify-content: space-between;
+}
+#claim {
+  max-width: 345px;
+}
+#claim label {
+  display: block;
+  color: #ffda84;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+#claim input {
+  width: 100%;
+  color: #073535;
+  font-size: 17px;
+  border-radius: 0;
+  padding: 9px;
+}
+#claim p {
+  margin: 6px 0 0;
+  color: #c6ddd0;
+  font-size: 14px;
+}
+#board #rankStart {
+  transform: skewX(-7deg);
+  padding: 12px 24px;
+  white-space: nowrap;
+  box-shadow: 0 3px #cd6b31;
+}
+#myRank,
+.score-lines .posted {
+  font: 700 19px var(--title);
+  overflow-wrap: anywhere;
+}
+#boardStatus {
+  color: #ffd680;
+  margin: 0;
+  text-align: center;
+}
+#boardStatus:not(:empty) {
+  padding: 0 12px 18px;
+}
+@media (max-width: 520px) {
+  #rankEntry:not([hidden]) {
+    flex-direction: column;
+    padding: 15px;
+  }
+  #board #rankStart {
+    width: 95%;
+  }
+  .board-top {
+    padding: 18px 12px;
+  }
+  #boardCourses button {
+    padding: 10px 4px;
+  }
+}
+
+#board[data-course=daily] .board-top {
+  background-image: linear-gradient(95deg, #032c34 5%, #032c34b8 55%, transparent),var(--daily-art);
+}
+#board #playerTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  padding: 0 12px 14px;
+}
+#board #playerTools button, #board #recovery button {
+  color: #ffda84;
+  background: none;
+  border: 0;
+  font: 700 16px 'Barlow Condensed', sans-serif;
+  padding: 8px 0;
+}
+#board #playerTools button:hover { text-decoration: underline; }
+#recovery { margin: 0 18px 16px; }
+#recovery input { width: 100%; color: #073535; font: 14px var(--mono); margin-top: 6px; }
+#board #recovery #useCode { margin-right: 20px; }
+#board[data-course=daily] #boardInfo { text-transform: none; }
+#board .board-top { background-size: cover; }
+#board #boardCourses button { font-size: clamp(15px,4.2vw,19px); padding-inline: 4px; }
+#board #rankStart:disabled { opacity: .7; }
+
+/* The first tee asks for a nickname without putting a scoreboard in the way. */
+#board.rank-intro { width: min(470px, 94vw); }
+.rank-intro :is(#boardCourses, .board-paper),
+#board.restoring :is(#rankEntry, #playerTools) { display: none !important; }
+#board .board-top { padding-right: 56px; }
+#board .board-top small { text-transform: uppercase; }
+#boardClose { color: #fff8db; }
+#board.rank-intro #rankEntry { display: grid; gap: 20px; padding: 22px 24px 10px; }
+#board.rank-intro #claim { max-width: none; }
+#claim label { font: italic 800 24px/1 var(--title); letter-spacing: .01em; }
+.rank-intro #claim label { font-size: 29px; }
+#claim #nicknameInfo { color: #fff6da; font: 16px/1.3 Barlow, sans-serif; margin: 8px 0 12px; }
+#claim input, #recovery input { background: #fffaeb; padding: 11px 12px; border: 0; }
+#claim #nicknameRules { font: 14px Barlow, sans-serif; }
+#board.rank-intro #rankStart { font-size: 22px; width: 100%; }
+#board:not(.rank-intro) #rankEntry:has(#claim[hidden] + #myRank[hidden]) { justify-content: center; }
+#board #playerTools:not(:has(button:not([hidden]))) { display: none; }
+#board #recovery { padding-top: 18px; }
+#board #recovery label { font: 16px/1.3 Barlow, sans-serif; text-transform: none; }
+#board #recovery button { padding-block: 12px; }
+@media (max-height: 500px) {
+  #board .board-top { padding-block: 9px; }
+  #board .board-top h2 { font-size: 28px; }
+  #board.rank-intro #rankEntry { padding: 12px 20px 4px; gap: 8px; }
+  #board.rank-intro #claim label { font-size: 22px; }
+  #claim #nicknameInfo { font-size: 15px; margin-block: 4px 7px; }
+  #board #playerTools { padding-bottom: 5px; }
+}

@@ -679,3 +679,124 @@ th {
   #game .backspin { grid-column: 2; grid-row: 1 / span 3; }
   #game .backspin button { min-height: 36px; }
 }
+
+/* Keep the pin visible above the golfer on small phones. */
+@media (max-height: 700px) and (max-width: 540px) {
+  body:has(#game:not([hidden])) header { display: none; }
+  #game { height: 100svh; min-height: 0; }
+  .holehud { padding: 8px 10px; }
+  #game #courseLabel, #flyover kbd { display: none; }
+  #game .holehud h2 { font-size: 17px; margin: 1px 0 2px; line-height: 1; }
+  #game #holeStats, #game .wind { font-size: 9px; }
+  #game .wind { gap: 3px; margin: 1px 0; }
+  #game #flyover { margin-top: 2px; padding: 4px 0 1px; font-size: 14px; gap: 4px; }
+  #game #flyover svg { width: 18px; }
+  #game #radar { width: 86px; }
+  .controls { padding: 7px 10px 9px; }
+  .swingbar { gap: 4px; }
+}
+@media (max-width: 400px) {
+  #game #ownership:not(.solo) { font-size: 10px; }
+  #game #ownership::before { display: none; }
+}
+@media (max-width: 720px) {
+  #game .wind { letter-spacing: -.03em; }
+  #swingHint { font-size: clamp(11px, 3vw, 13px); }
+}
+@media (max-width: 355px) {
+  .holehud { max-width: calc(100% - 161px); }
+  #game .holehud #holeStats { font: 600 10px Barlow,sans-serif; }
+  #game .wind { font: 600 10px Barlow,sans-serif; gap: 4px; }
+  #swingHint { font-size: 10px; }
+  #game #swing { font-size: 15px; }
+}
+
+#modal.club-dialog {
+  --dialog-gutter: clamp(16px, 4vw, 26px);
+  --dialog-title: 'Barlow Condensed', sans-serif;
+  width: min(520px, 95vw);
+  max-width: 95vw;
+  max-height: 94dvh;
+  padding: 0;
+  color: #fff6da;
+  background: #063434;
+  border: 1px solid #ffda86;
+  box-shadow: 0 22px 60px #001f2fcc;
+}
+#modal.club-dialog::backdrop {
+  background: #001f29a8;
+  backdrop-filter: blur(4px);
+}
+.club-dialog #modalHead {
+  padding: 22px var(--dialog-gutter);
+  border-top: 4px solid #ffc55a;
+  background:
+    linear-gradient(95deg, #032c34 5%, #032c34b8 55%, #032c3440),
+    url('/art/stormbreak-cove.webp') center 47% / cover;
+}
+.club-dialog #modalKicker {
+  color: #ffd879;
+}
+.club-dialog #modalTitle {
+  margin: 6px 0 0;
+  font: italic 800 clamp(30px, 8vw, 48px) / 1 var(--dialog-title);
+  text-transform: uppercase;
+  text-shadow: 2px 3px #042833;
+}
+.club-dialog #modalBody {
+  padding: 18px var(--dialog-gutter);
+  background: #fcf5df;
+  color: #073737;
+}
+.club-dialog #modalBody p:first-child {
+  margin-top: 0;
+}
+.club-dialog #modalBody p:last-child {
+  margin-bottom: 0;
+}
+.club-dialog #modalActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px var(--dialog-gutter);
+}
+.club-dialog #modalActions button {
+  margin: 0;
+  padding: 9px 14px;
+  font: italic 800 clamp(16px, 4.5vw, 20px) / 1 var(--dialog-title);
+  text-transform: uppercase;
+  transform: skewX(-7deg);
+  border-radius: 0;
+  border-color: #829b86;
+  background: transparent;
+  color: #fff8db;
+}
+.club-dialog #modalActions button.primary {
+  border-color: #fff1af;
+  background: linear-gradient(#ffe291, #ffbf45);
+  color: #062e33;
+  box-shadow: 0 3px #c8662b;
+}
+.club-dialog #modalActions button:hover {
+  background: #fff4cb;
+  color: #063637;
+}
+
+.club-dialog #modalKicker {
+  font: 700 14px 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  overflow-wrap: anywhere;
+}
+.club-dialog #modalTitle { font-size: clamp(26px, 7.7vw, 42px); }
+.club-dialog #modalBody { font: 17px/1.4 Barlow, sans-serif; }
+.club-dialog #modalActions { justify-content: space-between; padding-block: 16px 19px; }
+.club-dialog #modalActions button { min-height: 42px; }
+.club-dialog #modalActions button:only-child { margin-left: auto; }
+@media (max-height: 480px) {
+  .club-dialog #modalHead, .club-dialog #modalBody { padding-block: 10px; }
+  .club-dialog #modalTitle { font-size: 29px; }
+  .club-dialog #modalActions { padding-block: 9px 12px; }
+}

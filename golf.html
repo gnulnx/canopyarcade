@@ -4,14 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#183a30" />
-    <link rel="icon" href="data:," />
-    <title>Tideline Links · Canopy Arcade</title>
+    <link rel="icon" href="/flag.svg" />
+    <meta name="description" content="Play AstraLinks in your browser. Take on Tideline Links and Coastal Nine, practice any hole or design your own course." />
+    <meta property="og:title" content="AstraLinks · Coastal Golf" />
+    <meta property="og:description" content="Can you birdie Stormbreak Cove? Play two coastal courses in your browser and challenge a friend to beat your score." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/art/astralinks.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/art/astralinks.jpg" />
+    <meta name="twitter:image:alt" content="AstraLinks at Stormbreak Cove on the Maine coast" />
+    <title>AstraLinks · Canopy Arcade</title>
     <link rel="stylesheet" href="/src/golf/golf.css" />
   </head>
   <body>
     <header>
       <a href="/" class="arc"><b>✳</b> CANOPY ARCADE</a
       ><span class="cab">CABINET 03 <i>/</i> GOLF</span>
+      <button id="daily" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 2h3v27H6zm4 0 19 6-19 7zM2 27h13v3H2z"/></svg>
+        <span>Daily Hole</span><strong id="dailyName"></strong>
+      </button>
     </header>
     <main>
       <section id="lobby" aria-label="Golf clubhouse">
@@ -23,8 +35,8 @@
           <use href="#gull" transform="translate(145 44) rotate(13) scale(.45)"/>
         </svg>
         <div class="title-side">
-          <h1 class="logotype" aria-label="Tideline Links">
-            <span aria-hidden="true" data-ink="Tideline">Tideline</span>
+          <h1 class="logotype" aria-label="AstraLinks">
+            <span aria-hidden="true" data-ink="Astra">Astra</span>
             <span aria-hidden="true" data-ink="Links">Links</span>
             <svg viewBox="0 0 210 130" aria-hidden="true">
               <defs>
@@ -47,12 +59,16 @@
           <nav class="arcade-list" aria-label="Golf main menu">
             <button id="solo">
               <svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="8"/><path d="M9 20h14l-5 4-2 7-2-7z"/></svg>
-              <span id="soloLabel">Play solo</span>
+              <span id="soloLabel">Quick play</span>
             </button>
-            <button id="lan">
+            <button id="playRanked" aria-haspopup="dialog">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 1 5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z"/></svg>
+              Play ranked
+            </button>
+            <!-- local:lan --><button id="lan">
               <svg viewBox="0 0 32 32"><circle cx="11" cy="10" r="6"/><circle cx="23" cy="12" r="5"/><path d="M1 27q0-9 10-9t10 9zm20-7q9-2 10 7h-8z"/></svg>
-              Two-player LAN
-            </button>
+              Play a friend
+            </button><!-- endlocal -->
             <button id="courses" aria-haspopup="dialog">
               <svg viewBox="0 0 32 32"><path d="M9 2h3v21H9Zm4 1 16 5-16 5zM7 19v5h7v-6c17-3 23 11 3 11S-2 21 7 19"/></svg>
               Courses
@@ -61,10 +77,14 @@
               <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="6"/><path d="M16 0v8m0 16v8M0 16h8m16 0h8"/></svg>
               Practice
             </button>
-            <button id="builder">
+            <button id="rankings" aria-haspopup="dialog">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M8 4h16v7q0 10-8 10T8 11ZM8 7H3q0 9 6 9m15-9h5q0 9-6 9M16 21v6m-7 1h14"/></svg>
+              Leaderboard
+            </button>
+            <!-- local:builder --><button id="builder">
               <svg viewBox="0 0 32 32"><path d="m2 30 2-9 15-15 7 7-15 15zm19-26 3-3q2-1 6 4t-2 6zM5 26l2 1 2-1-4-4Z" fill-rule="evenodd"/></svg>
               Course builder
-            </button>
+            </button><!-- endlocal -->
           </nav>
           <p id="message" role="status"></p>
         </div>
@@ -72,9 +92,44 @@
           <small id="selectionMode"></small>
           <h2 id="selectionName"></h2>
           <p id="details"></p>
+          <button id="resume" hidden></button>
           <button id="routing"><svg viewBox="0 0 24 20"><path d="M1 1h22v18H1zM1 7h22M1 13h22M9 7v12m7-12v12" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Scorecard</button>
         </aside>
         <div class="key-strip"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Select</span></div>
+        <dialog id="board" aria-labelledby="boardTitle">
+          <div class="board-top">
+            <small id="boardDate">AstraLinks &nbsp; / &nbsp; All time</small>
+            <h2 id="boardTitle">Leaderboard</h2>
+            <button id="boardClose" aria-label="Close">×</button>
+          </div>
+          <div id="boardCourses" aria-label="Ranked courses"></div>
+          <section class="board-paper">
+            <div id="boardInfo"></div>
+            <div id="standings"></div>
+          </section>
+          <form id="rankEntry">
+            <div id="claim">
+              <label for="handle">Pick a nickname</label>
+              <p id="nicknameInfo">Your nickname and best score will appear on the public leaderboard.</p>
+              <input id="handle" aria-describedby="nicknameInfo nicknameRules" placeholder="e.g. BirdieBee" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+              <p id="nicknameRules">3–16 letters, numbers or underscores</p>
+            </div>
+            <div id="myRank" hidden></div>
+            <button id="rankStart">Play ranked</button>
+          </form>
+          <div id="playerTools" hidden>
+            <button id="backup" type="button">Get recovery code</button>
+            <button id="recover" type="button">Have a recovery code?</button>
+            <button id="dailyPractice" type="button">Practice today’s hole</button>
+          </div>
+          <form id="recovery" hidden>
+            <label for="recoveryCode" id="recoveryLabel">One-time recovery code</label>
+            <input id="recoveryCode" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32">
+            <button id="useCode">Restore</button>
+            <button type="button" id="cancelCode">Close</button>
+          </form>
+          <p id="boardStatus" role="status"></p>
+        </dialog>
         <dialog id="chooser" aria-labelledby="chooseTitle">
           <div class="choose-heading"><h2 id="chooseTitle"></h2><button id="closeChoices" aria-label="Close menu">×</button></div>
           <div id="practiceCourse">
@@ -162,7 +217,7 @@
               <div class="meter-track" aria-hidden="true">
                 <i id="powerTarget"></i><i class="strike-zone"></i><i id="swingNeedle"></i>
               </div>
-              <span id="swingHint">Space or tap to start</span>
+              <span id="swingHint">Tap / Space · Gold then green</span>
             </div>
             <button id="swing">
               <svg viewBox="0 0 36 42" aria-hidden="true">
@@ -176,7 +231,7 @@
         </div>
       </section>
 
-      <section id="editor" hidden>
+      <!-- local:builder --><section id="editor" hidden>
         <div class="edit-head">
           <div>
             <small>COURSE BUILDER</small>
@@ -235,18 +290,18 @@
             <p id="editMsg" role="status"></p>
           </div>
         </div>
-      </section>
+      </section><!-- endlocal -->
     </main>
-    <dialog id="holePreview" aria-labelledby="previewTitle">
+    <!-- local:builder --><dialog id="holePreview" aria-labelledby="previewTitle">
       <h2 id="previewTitle">Hole preview</h2>
       <canvas id="previewWorld" aria-label="3D flyover of the edited hole"></canvas>
       <form method="dialog">
         <button id="replayPreview" type="button">Replay flyover</button>
         <button>Back to editor</button>
       </form>
-    </dialog>
+    </dialog><!-- endlocal -->
     <dialog id="routeCard" aria-labelledby="routeTitle">
-      <small>CANOPY ARCADE GOLF CLUB &nbsp; / &nbsp; MAINE</small>
+      <small>ASTRALINKS GOLF CLUB &nbsp; / &nbsp; MAINE</small>
       <h2 id="routeTitle">Tideline Links</h2>
       <table>
         <thead><tr><th>Hole</th><th>Par</th><th>Yd</th><th>The shot</th></tr></thead>
@@ -265,9 +320,11 @@
       </table>
       <form method="dialog"><button class="primary">Back to clubhouse</button></form>
     </dialog>
-    <dialog id="modal">
-      <small id="modalKicker"></small>
-      <h2 id="modalTitle"></h2>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div id="modalHead">
+        <small id="modalKicker"></small>
+        <h2 id="modalTitle"></h2>
+      </div>
       <div id="modalBody"></div>
       <div id="modalActions"></div>
     </dialog>

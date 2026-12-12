@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { createArcadeHost } from '../server/host.js'
 
 const host = createArcadeHost({ port: 0, hostname: '127.0.0.1' })
-const url = process.env.GOLF_URL || (await host.listen()) + 'golf.html'
+const url = process.env.GOLF_URL || (await host.listen()) + '/golf.html'
 let browser
 try {
   browser = await chromium.launch({
@@ -16,10 +16,19 @@ try {
   const key = (k) => page.keyboard.press(k)
   const label = (id) => page.locator('#' + id).textContent()
   const click = (id) => page.locator('#' + id).click()
-  page.setDefaultTimeout(7000)
-  await page.goto(url)
+  page.setDefaultTimeout(20000)
+  await page.goto(new URL('/', url).href)
+  await page.getByRole('link', { name: 'Play AstraLinks' }).click()
+  await page.waitForURL('**/golf.html')
+  assert.match(await page.title(), /AstraLinks/)
+  await page.getByRole('heading', { name: 'AstraLinks' }).waitFor()
   assert.equal(await label('selectionName'), 'Tideline Links')
+  assert.equal(await label('soloLabel'), 'Quick play')
   await key('ArrowDown')
+  if (await page.locator('#playRanked').isVisible()) {
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'playRanked')
+    await key('ArrowDown')
+  }
   await key('ArrowDown')
   await key('Enter')
   await page.locator('#carousel').waitFor()
@@ -29,6 +38,7 @@ try {
   await click('builder')
   await page.fill('#cname', 'Test Links')
   await click('save')
+  assert.equal(await page.locator('#playRanked').isVisible(), false)
   await click('courses')
   assert.equal(await page.locator('#courseDots button').count(), 3)
   assert.equal(await label('courseTitle'), 'Test Links')
@@ -50,6 +60,9 @@ try {
   assert.equal(await label('selectionName'), 'Breakwater')
   await page.goto(url + '?practice=home')
   assert.equal(await label('selectionName'), 'Home Sound')
+  await page.click('header .arc')
+  await page.waitForURL(new URL('/', url).href)
+  assert.equal(await page.locator('a.poster').count(), 4)
   assert.deepEqual(errors, [])
   console.log('PASS golf lobby, carousel, builder save, touch practice, gameplay, return and deep link')
 } finally {

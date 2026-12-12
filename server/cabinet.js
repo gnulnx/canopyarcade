@@ -1,7 +1,7 @@
 import { WebSocket } from 'ws'
 import { Table } from './table.js'
 
-export function createCabinet(mode, table = new Table(0, mode)) {
+export function createCabinet(mode, table = new Table(0, mode), onEnd = () => {}) {
   const seats = [null, null]
   const online = () => seats.map((s) => s?.socket?.readyState === WebSocket.OPEN)
   function broadcast() {
@@ -17,6 +17,7 @@ export function createCabinet(mode, table = new Table(0, mode)) {
   }
   function end(reason) {
     const members = seats.splice(0, 2, null, null)
+    onEnd()
     table.reset()
     cabinet.accumulator = 0
     cabinet.sendAt = 0

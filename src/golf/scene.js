@@ -493,6 +493,9 @@ export function createScene(canvas) {
       look.lerp(V(origin.x,ground+targetY,origin.z),view)
       fov=T.MathUtils.lerp(fov,(putt?43:39)+portrait*8,view)
     }
+    // Leave room for the swing bar on short landscape screens.
+    if (mode === 'aim' && width > heightPx)
+      look.y -= .42 * (1 - smooth(heightPx, 360, 515))
     const cut=snap || mode==='flyover' || previousMode==='flyover' || flight ||
       (previousMode==='flight' && camera.position.distanceTo(desired)>16)
     if(cut){camera.position.copy(desired);focus.copy(look);snap=false}

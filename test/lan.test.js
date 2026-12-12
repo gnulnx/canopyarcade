@@ -255,6 +255,19 @@ test('co-op and alternating cabinets are isolated; old clients are asked to relo
   assert.deepEqual(host.cabinets.coop.seats, [null, null])
 })
 
+test('disabling golf LAN leaves the other cabinets available', { timeout: 5000 }, async (t) => {
+  const host = await hostFor(t, { golfLan: false })
+  const info = await (await fetch(host.url + '/arcade/info')).json()
+  assert.equal(info.golfInvite, null)
+  assert.match(info.coopInvite, /\?lan=coop$/)
+  const golf = new WebSocket(host.url.replace('http:', 'ws:') + '/arcade/socket?mode=golf')
+  t.after(() => golf.terminate())
+  const [code] = await once(golf, 'close')
+  assert.equal(code, 1008)
+  const coop = await pair(t, host, 'coop')
+  assert.equal(coop.cabinet.table.phase, 'ready')
+})
+
 test('bad packets cannot change a running match, and HTTP never exposes source files', async (t) => {
   const host = await hostFor(t)
   const { a, cabinet } = await pair(t, host)
@@ -267,7 +280,7 @@ test('bad packets cannot change a running match, and HTTP never exposes source f
   a.send('keys', { mask: 2.5 })
   await new Promise((done) => setTimeout(done, 25))
   assert.ok(Object.values(cabinet.table.inputs[0]).every((v) => !v))
-  for (const path of ['/server/host.js', '/.git/config', '/%2e%2e%2fpackage.json'])
+  for (const path of ['/server/host.js', '/data/golf/clubhouse.sqlite', '/.git/config', '/%2e%2e%2fpackage.json'])
     assert.equal((await fetch(host.url + path)).status, 404)
   const info = await fetch(host.url + '/arcade/info')
   assert.equal(info.status, 200)

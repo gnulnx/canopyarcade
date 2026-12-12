@@ -27,6 +27,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: matrix.node == 22
         run: node scripts/browser-check.mjs
+      - if: matrix.node == 22
+        run: node scripts/golf-lobby-check.mjs
       - uses: actions/upload-artifact@v4
         if: failure() && matrix.node == 22
         with:

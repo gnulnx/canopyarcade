@@ -11,7 +11,8 @@
     "lan": "node server/host.js --build",
     "test": "node --test",
     "test:browser": "npm run build && node scripts/browser-check.mjs",
-    "test:neon-browser": "npm run build && node scripts/neon-browser-check.mjs"
+    "test:neon-browser": "npm run build && node scripts/neon-browser-check.mjs",
+    "test:golf-browser": "npm run build && node scripts/golf-lobby-check.mjs && node scripts/scorecard-check.mjs && node scripts/daily-check.mjs && node scripts/rankings-check.mjs && node scripts/online-check.mjs"
   },
   "dependencies": {
     "@fontsource/archivo-black": "5.3.1",

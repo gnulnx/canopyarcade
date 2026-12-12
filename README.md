@@ -1,15 +1,18 @@
 # Canopy Arcade
 
-Choose from four cabinets: Barrel Bound, a six-stage 3D platformer, Lumen Drift, an isometric hopper across five orbital relay stations, Tideline Links, a 3D golf game with LAN stroke play and a course builder, and Neon Excite, a four-rider motocross racer.
+Choose from four cabinets: Barrel Bound, a six-stage 3D platformer, Lumen Drift, an isometric hopper across five orbital relay stations, AstraLinks, a coastal golf game with daily challenges, ranked rounds, LAN matches and a course builder, and Neon Excite, a four-rider motocross racer.
 
 ![Two explorers climbing Lantern Falls](docs/gameplay.png)
 
 ## Run locally
 
-Use Node.js 20.19+ or 22.12+. Barrel Bound, Tideline Links, and Neon Excite use WebGL 2. Lumen Drift uses Canvas 2D.
+Use Node.js 24 or 22.13+ with npm for all four cabinets. Node 20.19+ also runs the arcade, with golf rankings and Daily Hole disabled because Node 20 lacks built-in SQLite. Barrel Bound, AstraLinks and Neon Excite use WebGL 2. Lumen Drift uses Canvas 2D.
 
 ```sh
-npm install && npm run build && npm start
+git clone https://github.com/gnulnx/canopyarcade.git
+cd canopyarcade
+npm ci
+npm start
 ```
 
 Open the [arcade floor](http://127.0.0.1:3000/) and select a cabinet. All four games also work at the network address printed by the host. Barrel Bound and Lumen Drift keep their high scores and sound preferences in the browser. The host serves the fonts and art locally.
@@ -81,7 +84,7 @@ npm run build
 npm run preview
 ```
 
-The finished static game is in `dist/`. Scene geometry, characters, and barrel animation are in `src/world.js`. Movement and collisions are in `src/game.js`, and stage layouts are in `src/levels.js`.
+The built pages are in `dist/`. Run the Node host alongside Vite for LAN and rankings. Scene geometry, characters, and barrel animation are in `src/world.js`. Movement and collisions are in `src/game.js`, and stage layouts are in `src/levels.js`.
 
 ## Checks
 
@@ -89,11 +92,13 @@ The finished static game is in `dist/`. Scene geometry, characters, and barrel a
 npm test
 npx playwright install chromium
 npm run test:browser
+npm run test:golf-browser
+npm run test:neon-browser
 ```
 
 The Node tests cover the simulation, browser connection lifecycle, and real WebSocket matches. The browser check launches two independent Chromium browsers and exercises solo, shared keyboard, LAN co-op, alternating turns, reloads, pause, end game and results. Screenshots and results go into the ignored `artifacts/browser/` folder. Linux CI uses `npx playwright install --with-deps chromium` to install browser system dependencies as well.
 
-GitHub Actions runs the Node tests and production build on Node 20, 22 and 24, plus the browser check on Node 22. See [the LAN review](docs/LAN_REVIEW.md) for the state lifecycle and regression coverage.
+GitHub Actions runs the Node tests and production build on Node 20, 22 and 24, plus arcade and golf browser checks on Node 22. See [the LAN review](docs/LAN_REVIEW.md) for the state lifecycle and regression coverage.
 
 <details>
 <summary>Artwork and generation prompts</summary>
@@ -149,11 +154,20 @@ Use case: stylized-concept. Premium panoramic 2.6:1 wide landscape background pa
 </details>
 
 
-## Tideline Links
+## AstraLinks
 
-The third cabinet is a 3D coastal golf game. Run `npm start`, open the printed arcade address, and choose **Tideline Links**. The Coastal Nine has three par threes, three par fours, and three par fives. Switchback Quarry offers a shortcut over a ridge, Needle Point drops from a bluff over water, and Breaker’s Stair climbs through several fairway levels.
+Open [AstraLinks](http://127.0.0.1:3000/golf.html) from the third cabinet. This edition includes the [standalone game](https://github.com/gnulnx/AstraLinks/tree/46ae4a672d3cb5f945780d015096c2162ef11284) in the arcade build and runs on the same port as the other cabinets. The Canopy Arcade logo takes you back to game select. **Clubhouse** returns to the golf menu.
 
-Use **↑** and **↓** to navigate the title screen and **Enter** to select. Open **Courses** and swipe or use **←** and **→** to browse the posters. Select a poster for a full round. **Practice** lets you pick a single hole from any course. Both menus include saved designs. Choose **Play solo** or **Two-player LAN** to start.
+- **Quick Play** starts immediately. Resume a solo round on the same browser and address.
+- **Play Ranked** posts verified rounds to this arcade’s leaderboard. Choose a nickname the first time. Each course lists the top 50 personal bests. Use **Get recovery code** in **Leaderboard** to move your player to another device on this host.
+- **Daily Hole** gives each player one official attempt per UTC day. You can also practice, share a score challenge or save a PNG scorecard.
+- **Play a friend** creates a private two-player invite on this network. **Course Builder** retains existing arcade designs in this browser.
+
+Player profiles, rankings and private matches stay in `data/golf/` on the host. Keep this directory private and persistent. Set `ASTRALINKS_DATA` to choose a separate directory. The arcade does not synchronize scores with [the public AstraLinks game](https://astralinks.foxygnat6.chatgpt.site/). Set `ASTRALINKS_LAN=0` or `ASTRALINKS_BUILDER=0` before `npm start` to disable the respective golf feature. The other cabinets keep their LAN modes.
+
+**Coastal Nine** rewards careful shot placement. It has three par threes, three par fours, and three par fives. Switchback Quarry offers a shortcut over a ridge, Needle Point drops from a bluff over water, and Breaker’s Stair climbs through several fairway levels.
+
+Use **↑** and **↓** to navigate the title screen and **Enter** to select. Open **Courses** and swipe or use **←** and **→** to browse the posters. Select a poster for a full round. **Practice** lets you pick a single hole from any course. Both menus include saved designs. Choose **Quick Play** or **Play a friend** to start.
 
 The default **Tideline Links** round opens with **Stormbreak Cove**, a 155-yard par 3. Finish the hole and choose **Next hole** for **The Narrows**, a 365-yard par 4. Take the broad inland fairway to the left or carry the inlet to the shelf right of the central sand. The nine-hole, par-36 round continues inland via Quarry Road, Cranberry Bog, The Kettle and Hayfield Rise, then returns to the Atlantic for Breakwater, Keeper’s Back and Home Sound. Choose any hole for practice. The clubhouse scorecard shows the full 3,240-yard routing. The original nine remain available separately as **Coastal Nine**.
 
@@ -165,6 +179,6 @@ Use the corner brackets or **F** for full screen. **H** hides or restores the co
 
 Choose a club and aim, then press **Space** or tap the swing button three times. Start the backswing, set power, and strike as the needle crosses the green line. The gold tick marks suggested power. The putter scales to your distance and elevation. A half backswing gives the suggested pace for a reachable putt, and a full backswing is required at the 24-yard limit. The green still determines the break. Early strikes pull left and late strikes push right. Water or an out-of-bounds shot adds one penalty stroke and returns the ball to its previous lie. Each hole has a 12-stroke pickup limit.
 
-For LAN stroke play, the first player selects a course and **Two-player LAN**. Open the displayed invite on another device on the same network. Players alternate shots until both finish the hole. Player 1 advances the scorecard. The host provides the selected course to both devices, including custom designs.
+For LAN stroke play, the first player selects a course, **Play a friend**, then **Create invite**. Open the link on another device on the same network and choose **Join match**. The printed `/golf.html?lan=1` link still opens a shared LAN room. Players alternate shots until both finish the hole. Player 1 advances the scorecard. The host provides the selected course to both devices, including custom designs.
 
 Open **Course builder** to edit a copy of the selected course or start a new one. Add up to 18 holes and place tees, pins, fairway bends, ponds, bunkers, and trees. Select **Hill**, **Valley**, or **Undulations**, set the height or depth and brush dimensions in yards, then click the map. Overlap brushes to shape ridges, saddles, and basins. Use **Preview hole in 3D** to check the terrain before saving. Export and import JSON files to share designs or keep backups.
