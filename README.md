@@ -21,13 +21,17 @@ If the host is already running, `npm start` prints its title screen and LAN link
 
 ## Neon Excite
 
-Open **Neon Excite** on the arcade floor. Friends on the same Wi-Fi can open the host’s printed race link on port 3000. The first rider hosts the grid. Choose a nickname and bike color, then click **Ready**. The host picks a circuit and clicks **Start race** once every human rider is ready. Select **Seeded Series** to generate a two-lap course. The game supplies a seed, and you can enter your own to share its sequence. The same seed and run number reproduce the course. When a race closes, the series immediately loads the next run for everyone and shows the previous results during the three-second countdown. AI fills vacant seats and takes over any rider who disconnects. If the host leaves, the next connected rider becomes host.
+**Solo** is the default. Choose a circuit and click **Start solo race** to race three AI riders. The race runs in your browser and needs no LAN connection once the page loads.
+
+**Play LAN** opens the shared grid. The first rider hosts automatically. Share the displayed `/neon.html?lan=1` link with friends on the same Wi-Fi. Guests choose a nickname and bike color and click **Ready**. The host picks a circuit and clicks **Start race**. AI fills vacant seats and takes over any rider who disconnects. If the host leaves, the next connected rider becomes host.
+
+Select **Seeded Series** to generate a two-lap course. The game supplies a seed, and you can enter your own to share its sequence. The same seed and run number reproduce the course. When a race closes, the series immediately loads the next run for everyone and shows the previous results during the three-second countdown.
 
 Race two laps. Use **W/S or Up/Down** to change lanes, **D or Right** to accelerate on the ground and pitch down in flight, and **A or Left** to wheelie on the ground and pitch up in flight. Release both pitch controls to hold your angle. Touch controls appear on touchscreens. Hold **Space or Shift** for turbo. A cyan chevron removes 45 heat. An overheated engine cuts out for 2.5 seconds.
 
 Sunset Circuit opens with a tabletop and a long downhill landing. On Ion Causeway and Voltage Divide, climb one mound and aim for the blue-edged back of the next. The two-distance jump has a near landing for throttle speed and a farther one for turbo. Land within 22° of the slope for a speed burst. Beyond 45°, a wipeout costs 1.5 seconds. Wheelies carry speed over mud and oil and add lift at takeoff. Riders have 45 seconds to finish after the winner crosses the line. The results show both lap splits and total time. After racing a fixed circuit, the host can choose **Play again** to reopen the grid.
 
-The server advances the simulation at 60 fixed steps per second and broadcasts at 20 Hz. Course layouts and dimensions live in `src/neon/tracks.js`. Three.js geometry, Canvas artwork, and Web Audio synthesis provide all race graphics and sound.
+Both modes use the same simulation at 60 fixed steps per second. The LAN server broadcasts at 20 Hz. Course layouts and dimensions live in `src/neon/tracks.js`. Three.js geometry, Canvas artwork, and Web Audio synthesis provide all race graphics and sound.
 
 ## Lumen Drift
 

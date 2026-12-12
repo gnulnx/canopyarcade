@@ -13,17 +13,23 @@
       <div class="shell">
         <a class="home" href="/"><b aria-hidden="true">✳</b> CANOPY <i>ARCADE</i></a>
         <div class="utilities">
-          <span id="connection" role="status">Connecting</span
+          <span id="connection" role="status">Solo</span
           ><button id="sound" aria-label="Mute audio" title="Mute audio"></button>
         </div>
       </div>
     </header>
     <main id="lobby" class="shell">
-      <div class="crumb"><a href="/">Arcade floor</a><span>/</span>Neon Excite</div>
+      <div class="crumb">
+        <a href="/">Arcade floor</a><span>/</span><span>Neon Excite</span>
+        <nav class="modes" aria-label="Race mode">
+          <a id="solo-mode" href="/neon.html">Solo</a>
+          <a id="lan-mode" href="/neon.html?lan=1">Play LAN</a>
+        </nav>
+      </div>
       <section class="hero">
         <canvas data-poster aria-hidden="true"></canvas>
         <div class="hero-type">
-          <div class="kicker"><i></i> LAN MOTOCROSS</div>
+          <div class="kicker"><i></i> MOTOCROSS</div>
           <h1>NEON<br /><em>EXCITE</em></h1>
           <div class="hero-spec">
             <span>4 RIDERS</span><b>×</b><span>2 LAPS</span><b>×</b><span>5 CIRCUITS</span>
@@ -34,7 +40,10 @@
         <section class="panel">
           <div class="panel-head">
             <h2>Race setup</h2>
-            <span class="mini" id="role">CONNECTING</span>
+            <div class="actions">
+              <button id="ready" hidden>Ready</button
+              ><button id="start" disabled>Start solo race ↗</button>
+            </div>
           </div>
           <div class="profile">
             <label class="label" for="nick"
@@ -56,18 +65,15 @@
             </label>
             <span class="mini" id="seed-round"></span>
           </div>
-          <div class="actions">
-            <button id="ready">Ready</button
-            ><button id="start" disabled>Start race <span>↗</span></button>
-          </div>
         </section>
         <section class="panel grid-panel">
           <div class="panel-head">
             <h2>Starting grid</h2>
-            <span class="mini" id="count">0 / 4 HUMAN</span>
+            <span class="mini" id="count"></span>
           </div>
           <div id="roster"></div>
-          <div class="network">
+          <p id="role" class="grid-note"></p>
+          <div class="network" hidden>
             <span class="lan-icon" aria-hidden="true">⌁</span>
             <div><span class="label">Join on the same Wi-Fi</span><a id="invite"></a></div>
             <button id="copy" aria-label="Copy race link" title="Copy race link">⧉</button>

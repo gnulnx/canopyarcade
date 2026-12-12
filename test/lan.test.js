@@ -259,6 +259,7 @@ test('disabling golf LAN leaves the other cabinets available', { timeout: 5000 }
   const host = await hostFor(t, { golfLan: false })
   const info = await (await fetch(host.url + '/arcade/info')).json()
   assert.equal(info.golfInvite, null)
+  assert.match(info.neonInvite, /\/neon\.html\?lan=1$/)
   assert.match(info.coopInvite, /\?lan=coop$/)
   const golf = new WebSocket(host.url.replace('http:', 'ws:') + '/arcade/socket?mode=golf')
   t.after(() => golf.terminate())

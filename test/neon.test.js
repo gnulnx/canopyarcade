@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { EventEmitter } from 'node:events'
+import { RaceRoom } from '../src/neon/room.js'
 import { NeonRoom } from '../server/neon-room.js'
 import { TRACKS, GENERATED, generateTrack } from '../src/neon/tracks.js'
 import { drive, STEP, newBike, changeLane, landing, rivals, aiInput } from '../src/neon/physics.js'
@@ -77,6 +78,27 @@ test('AI can launch, land and finish two laps on every circuit', () => {
     assert.ok(Math.abs(b.laps[0] + b.laps[1] - b.finish) < 1e-9)
   }
 })
+test('solo can finish and replay without a socket or a shared grid', () => {
+  const room = new RaceRoom()
+  let state
+  const rider = room.enter((message) => { state = message })
+  assert.equal(state.riders.filter((r) => r.bot).length, 3)
+  rider.command({ type: 'track', track: 1 })
+  rider.command({ type: 'ready', ready: true })
+  rider.command({ type: 'start' })
+  assert.equal(state.phase, 'countdown')
+  for (let i = 0; i < 6000 && state.phase !== 'results'; i++) {
+    rider.command({ type: 'keys', gas: true })
+    room.tick(0.05)
+  }
+  assert.equal(state.phase, 'results')
+  assert.ok(state.bikes[0].finish > 0)
+  rider.command({ type: 'again' })
+  assert.equal(state.phase, 'lobby')
+  assert.equal(state.track, 1)
+  assert.equal(state.riders[0].ready, false)
+})
+
 class Peer extends EventEmitter {
   readyState = 1
   bufferedAmount = 0

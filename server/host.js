@@ -52,7 +52,7 @@ export function createArcadeHost({
       coopInvite: base + '?lan=coop',
       lumenInvite: base + 'lumen.html?lan=coop',
       golfInvite: golfLan ? base + 'golf.html?lan=1' : null,
-      neonInvite: base + 'neon.html',
+      neonInvite: base + 'neon.html?lan=1',
     }
   }
   const configuredOrigin = publicOrigin && new URL(publicOrigin).origin
@@ -319,7 +319,7 @@ async function probePort(port) {
           links: {
             invite,
             coopInvite,
-            neonInvite: neonInvite === base + 'neon.html' ? neonInvite : null,
+            neonInvite: neonInvite === base + 'neon.html?lan=1' ? neonInvite : null,
             golfInvite: golfInvite === base + 'golf.html?lan=1' ? golfInvite : null,
             lumenInvite: lumenInvite === base + 'lumen.html?lan=coop' ? lumenInvite : null,
           },

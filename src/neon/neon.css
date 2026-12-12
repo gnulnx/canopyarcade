@@ -159,7 +159,7 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   gap: 11px;
-  height: 46px;
+  height: 58px;
   text-transform: uppercase;
   color: #d8d8d0;
   font-size: 9px;
@@ -253,6 +253,31 @@ summary:focus-visible {
   border: 1px solid #3b3c40;
   border-radius: 3px;
   font-size: 9px;
+}
+.modes {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  display: flex;
+  padding: 3px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.modes a {
+  padding: 8px 13px;
+  color: var(--sub);
+  font: 600 15px Barlow, sans-serif;
+  border-radius: 4px;
+}
+.modes a[aria-current] {
+  background: var(--lime);
+  color: var(--base);
+}
+.grid-note {
+  margin: 14px 0 0;
+  color: var(--sub);
+  font-size: 15px;
 }
 .profile {
   display: grid;
@@ -350,7 +375,6 @@ legend {
 }
 .actions {
   gap: 8px;
-  margin-top: 16px;
 }
 .actions button,
 #again,
@@ -363,16 +387,15 @@ legend {
 }
 #ready {
   flex: 1;
+  white-space: nowrap;
 }
 #start,
+#ready[aria-pressed="false"],
 #again {
   flex: 1.55;
   background: var(--lime);
   color: #192412;
   border-color: var(--lime);
-}
-#start span {
-  margin-left: 8px;
 }
 #start:disabled,
 #again:disabled {
@@ -690,7 +713,7 @@ tbody tr:first-child {
     height: calc(100dvh - 52px);
   }
   .crumb {
-    height: 34px;
+    height: 54px;
   }
   .race-label b {
     font-size: 15px;
@@ -703,6 +726,16 @@ tbody tr:first-child {
   }
 }
 @media (max-width: 520px) {
+  .crumb span {
+    display: none;
+  }
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .modes a {
+    padding: 8px 10px;
+  }
   .hero {
     aspect-ratio: 1.9;
   }

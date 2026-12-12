@@ -1,4 +1,5 @@
 import './poster.js'
+import { RaceRoom } from './room.js'
 import {
   TRACKS,
   COLORS,
@@ -18,7 +19,11 @@ const audio = new MotorAudio()
 const bikeIcon =
   '<svg viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="17" r="5"/><circle cx="32" cy="17" r="5"/><path d="m8 17 7-8 7 7 4-9 6 10M4 7l12 2 8-2m-2-3 4 1 2 5M12 17h10"/></svg>'
 const ordinal = ['1st', '2nd', '3rd', '4th']
-let ws,
+const lan = new URLSearchParams(location.search).get('lan') === '1'
+const soloRoom = lan ? null : new RaceRoom()
+$(lan ? 'lan-mode' : 'solo-mode').setAttribute('aria-current', 'page')
+let localRider,
+  ws,
   id = -1,
   state,
   view,
@@ -30,6 +35,7 @@ let ws,
 const held = new Set(),
   pointers = new Map()
 const send = (m) => {
+  if (localRider) return localRider.command(m)
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m))
 }
 document.addEventListener('pointerdown', () => audio.unlock().catch(() => {}), { once: true })
@@ -142,21 +148,29 @@ $('ready').onclick = () => {
   send({ type: 'profile', name: $('nick').value })
   send({ type: 'ready', ready: !state?.riders[id]?.ready })
 }
-$('start').onclick = () => send({ type: 'start' })
+$('start').onclick = () => {
+  send({ type: 'profile', name: $('nick').value })
+  send({ type: 'ready', ready: true })
+  send({ type: 'start' })
+}
 $('again').onclick = () => send({ type: 'again' })
 $('retry').onclick = () => connect()
 const invite = $('invite')
-invite.href = location.href
-invite.textContent = location.host + '/neon.html'
-fetch('/arcade/info')
-  .then((r) => r.json())
-  .then((info) => {
-    if (info.neonInvite) {
-      invite.href = info.neonInvite
-      invite.textContent = new URL(info.neonInvite).host + '/neon.html'
-    }
-  })
-  .catch(() => {})
+function setInvite(base) {
+  const link = new URL('/neon.html?lan=1', base)
+  invite.href = link.href
+  invite.textContent = link.host + link.pathname + link.search
+}
+if (lan) {
+  document.querySelector('.network').hidden = false
+  setInvite(location.href)
+  fetch('/arcade/info')
+    .then((r) => r.json())
+    .then((info) => {
+      if (info.neonInvite) setInvite(info.neonInvite)
+    })
+    .catch(() => {})
+}
 $('copy').onclick = async () => {
   try {
     if (!navigator.clipboard) throw Error()
@@ -179,8 +193,13 @@ $('copy').onclick = async () => {
 function lobbyUI(s) {
   const me = s.riders[id],
     host = id === s.host
-  $('role').textContent = host ? 'YOU ARE HOST' : 'RIDER ' + (id + 1)
-  $('count').textContent = s.riders.filter((r) => !r.bot).length + ' / 4 HUMAN'
+  const waiting = s.riders.some((r) => r.id !== id && !r.bot && !r.ready)
+  $('role').textContent = !lan
+    ? 'Race three AI riders. Pick a circuit and hit Start solo race.'
+    : host
+      ? 'You host this grid. Share the link and start when your friends are ready.'
+      : me.ready ? 'Ready. Waiting for the host to start.' : 'Choose your bike and select Ready. The host starts the race.'
+  $('count').textContent = lan ? s.riders.filter((r) => !r.bot).length + ' / 4 HUMAN' : 'YOU + 3 AI'
   $('track-hint').textContent = host ? '' : 'Host selects circuit'
   $('seed-settings').hidden = s.track !== GENERATED
   seedInput.disabled = !host
@@ -203,10 +222,14 @@ function lobbyUI(s) {
     b.disabled = !host
     b.setAttribute('aria-pressed', String(s.track === i))
   })
+  $('ready').hidden = !lan || (host && !me.ready)
   $('ready').textContent = me.ready ? '✓ Ready · Edit' : 'Ready'
   $('ready').disabled = false
-  $('start').textContent = host ? 'Start race ↗' : 'Waiting for host'
-  $('start').disabled = !host || s.riders.some((r) => !r.bot && !r.ready)
+  $('ready').setAttribute('aria-pressed', String(me.ready))
+  $('start').hidden = !host
+  $('start').textContent = !lan ? 'Start solo race ↗'
+    : waiting ? 'Waiting for riders' : 'Start race ↗'
+  $('start').disabled = !host || waiting
   $('roster').replaceChildren(
     ...s.riders.map((r) => {
       const row = document.createElement('div')
@@ -220,7 +243,7 @@ function lobbyUI(s) {
         textNode('i', '0' + (r.id + 1)),
         icon,
         name,
-        textNode('small', r.bot ? 'AI rider' : r.ready ? 'Ready' : 'In lobby'),
+        textNode('small', r.bot ? 'AI rider' : r.id === s.host ? (lan ? 'Host' : 'Player') : r.ready ? 'Ready' : 'In lobby'),
       )
       return row
     }),
@@ -303,106 +326,7 @@ function connect() {
       location.host +
       '/arcade/socket?mode=neon',
   )
-  ws.onmessage = (e) => {
-    const s = JSON.parse(e.data)
-    if (s.type === 'seat') {
-      id = s.id
-      $('connection').textContent = 'LAN online'
-      $('connection').classList.remove('off')
-      return
-    }
-    const lobby = s.phase === 'lobby'
-    const continuing = s.track === GENERATED && s.phase === 'countdown' && !$('results').hidden
-    if (view && (lobby || s.round !== state?.round)) releaseView()
-    state = s
-    $('lobby').hidden = !lobby
-    $('race').hidden = lobby
-    $('results').hidden = s.phase !== 'results' && !continuing
-    if (lobby) {
-      clearKeys()
-      lobbyUI(s)
-      return
-    }
-    if (!view) {
-      try {
-        const course = s.track === GENERATED ? generateTrack(s.seed, s.round) : TRACKS[s.track]
-        view = new RaceView($('scene'), course, s.bikes)
-      } catch {
-        ws.close(1000, 'WebGL 2 is required to render the race')
-        return
-      }
-      $('race-name').textContent = view.track.name
-      $('progress').replaceChildren(
-        ...s.bikes.map((b) => {
-          const m = document.createElement('i')
-          m.style.background = b.color
-          return m
-        }),
-      )
-    }
-    frames.push({ at: performance.now(), bikes: s.bikes })
-    if (frames.length > 7) frames.shift()
-    const me = s.bikes[id],
-      order = rank(s.bikes)
-    $('place').textContent = ordinal[order.findIndex((b) => b.id === id)] + ' / 4'
-    $('lap').textContent = 'LAP ' + me.lap + ' / 2'
-    $('timer').textContent = clock(me.finish ?? Math.max(0, s.time))
-    $('speed').textContent = Math.round(me.speed * 3.6)
-    $('heat').style.width = me.heat + '%'
-    $('heat').style.background = me.heat > 80 ? '#ff615f' : me.heat > 55 ? '#ffcd65' : '#b3f97a'
-    $('heat').classList.toggle('hot', me.heat > 80)
-    $('heat-label').textContent = me.lock ? 'OVERHEAT' : me.turbo ? 'TURBO · HEAT' : 'ENGINE HEAT'
-    for (const b of s.bikes)
-      $('progress').children[b.id].style.left = (b.x / (view.track.length * 2)) * 100 + '%'
-    const beat = s.time < 0 ? String(Math.ceil(-s.time)) : s.time < 1 ? 'GO!' : ''
-    if (beat !== countBeat && beat) audio.effect(beat === 'GO!' ? 'go' : 'count')
-    countBeat = beat
-    $('next-course').hidden = !continuing
-    if (continuing) $('next-course').textContent = view.track.name + ' starts in ' + beat
-    $('signal').textContent =
-      s.phase === 'results' || continuing
-        ? ''
-        : beat ||
-          (me.finish !== null ? 'FINISH!' : me.lock ? 'OVERHEAT' : me.crashed ? 'WIPEOUT!' : '')
-    if (seen !== me.seq) {
-      seen = me.seq
-      audio.effect(me.event)
-      $('event').textContent =
-        {
-          launch: '',
-          clean: 'Clean landing +10%',
-          hard: 'Hard landing',
-          cool: 'Cooling −45',
-          slick: 'Lost traction',
-        }[me.event] || ''
-      messageUntil = performance.now() + 950
-    }
-    if (performance.now() > messageUntil)
-      $('event').textContent =
-        s.phase === 'race' && s.deadline
-          ? 'Race closes in ' + Math.max(0, Math.ceil(s.deadline - s.time)) + 's'
-          : ''
-    audio.frame(s.phase === 'race' && me.finish === null ? me : null)
-    if (s.phase === 'results') {
-      $('event').textContent = ''
-      document.querySelector('#results tbody').replaceChildren(
-        ...order.map((b, i) => {
-          const row = document.createElement('tr')
-          for (const v of [
-            ordinal[i],
-            s.riders[b.id].name,
-            ...[0, 1].map((j) => (b.laps[j] === undefined ? '—' : clock(b.laps[j]))),
-            b.finish === null ? 'DNF' : clock(b.finish),
-          ])
-            row.append(textNode('td', v))
-          return row
-        }),
-      )
-      $('again').hidden = s.track === GENERATED
-      $('again').disabled = id !== s.host
-      $('again').textContent = id === s.host ? 'Play again ↗' : 'Waiting for host'
-    }
-  }
+  ws.onmessage = (e) => receive(JSON.parse(e.data))
   ws.onclose = (e) => {
     releaseView()
     id = -1
@@ -419,6 +343,113 @@ function connect() {
     $('ready').disabled = $('start').disabled = true
   }
 }
+function receive(s) {
+  if (s.type === 'seat') {
+    id = s.id
+    $('connection').textContent = lan ? 'LAN online' : 'Solo'
+    $('connection').classList.remove('off')
+    return
+  }
+  const lobby = s.phase === 'lobby'
+  const continuing = s.track === GENERATED && s.phase === 'countdown' && !$('results').hidden
+  if (view && (lobby || s.round !== state?.round)) releaseView()
+  state = s
+  $('lobby').hidden = !lobby
+  $('race').hidden = lobby
+  $('results').hidden = s.phase !== 'results' && !continuing
+  if (lobby) {
+    clearKeys()
+    lobbyUI(s)
+    return
+  }
+  if (!view) {
+    try {
+      const course = s.track === GENERATED ? generateTrack(s.seed, s.round) : TRACKS[s.track]
+      view = new RaceView($('scene'), course, s.bikes)
+    } catch {
+      const reason = 'WebGL 2 is required to render the race'
+      if (lan) ws.close(1000, reason)
+      else {
+        soloRoom.reset()
+        soloRoom.broadcast()
+        $('notice').hidden = false
+        $('notice').firstElementChild.textContent = reason
+        $('retry').hidden = true
+      }
+      return
+    }
+    $('race-name').textContent = view.track.name
+    $('progress').replaceChildren(
+      ...s.bikes.map((b) => {
+        const m = document.createElement('i')
+        m.style.background = b.color
+        return m
+      }),
+    )
+  }
+  frames.push({ at: performance.now(), bikes: s.bikes })
+  if (frames.length > 7) frames.shift()
+  const me = s.bikes[id],
+    order = rank(s.bikes)
+  $('place').textContent = ordinal[order.findIndex((b) => b.id === id)] + ' / 4'
+  $('lap').textContent = 'LAP ' + me.lap + ' / 2'
+  $('timer').textContent = clock(me.finish ?? Math.max(0, s.time))
+  $('speed').textContent = Math.round(me.speed * 3.6)
+  $('heat').style.width = me.heat + '%'
+  $('heat').style.background = me.heat > 80 ? '#ff615f' : me.heat > 55 ? '#ffcd65' : '#b3f97a'
+  $('heat').classList.toggle('hot', me.heat > 80)
+  $('heat-label').textContent = me.lock ? 'OVERHEAT' : me.turbo ? 'TURBO · HEAT' : 'ENGINE HEAT'
+  for (const b of s.bikes)
+    $('progress').children[b.id].style.left = (b.x / (view.track.length * 2)) * 100 + '%'
+  const beat = s.time < 0 ? String(Math.ceil(-s.time)) : s.time < 1 ? 'GO!' : ''
+  if (beat !== countBeat && beat) audio.effect(beat === 'GO!' ? 'go' : 'count')
+  countBeat = beat
+  $('next-course').hidden = !continuing
+  if (continuing) $('next-course').textContent = view.track.name + ' starts in ' + beat
+  $('signal').textContent =
+    s.phase === 'results' || continuing
+      ? ''
+      : beat ||
+        (me.finish !== null ? 'FINISH!' : me.lock ? 'OVERHEAT' : me.crashed ? 'WIPEOUT!' : '')
+  if (seen !== me.seq) {
+    seen = me.seq
+    audio.effect(me.event)
+    $('event').textContent =
+      {
+        launch: '',
+        clean: 'Clean landing +10%',
+        hard: 'Hard landing',
+        cool: 'Cooling −45',
+        slick: 'Lost traction',
+      }[me.event] || ''
+    messageUntil = performance.now() + 950
+  }
+  if (performance.now() > messageUntil)
+    $('event').textContent =
+      s.phase === 'race' && s.deadline
+        ? 'Race closes in ' + Math.max(0, Math.ceil(s.deadline - s.time)) + 's'
+        : ''
+  audio.frame(s.phase === 'race' && me.finish === null ? me : null)
+  if (s.phase === 'results') {
+    $('event').textContent = ''
+    document.querySelector('#results tbody').replaceChildren(
+      ...order.map((b, i) => {
+        const row = document.createElement('tr')
+        for (const v of [
+          ordinal[i],
+          s.riders[b.id].name,
+          ...[0, 1].map((j) => (b.laps[j] === undefined ? '—' : clock(b.laps[j]))),
+          b.finish === null ? 'DNF' : clock(b.finish),
+        ])
+          row.append(textNode('td', v))
+        return row
+      }),
+    )
+    $('again').hidden = s.track === GENERATED
+    $('again').disabled = id !== s.host
+    $('again').textContent = id === s.host ? 'Play again ↗' : 'Waiting for host'
+  }
+}
 function clock(t) {
   return Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0')
 }
@@ -431,6 +462,7 @@ function frame(t) {
   requestAnimationFrame(frame)
   const dt = Math.max(0, Math.min(0.08, (t - lastFrame) / 1000))
   lastFrame = t
+  soloRoom?.tick(dt)
   if (!view || !frames.length) return
   const target = t - 75
   const index = frames.findIndex((f) => f.at >= target)
@@ -445,5 +477,7 @@ function frame(t) {
   })
   view.draw(bikes, id, dt, t / 1000)
 }
-connect()
+if (lan) connect()
+// The renderer interpolates between snapshots while physics keeps advancing.
+else localRider = soloRoom.enter((message) => receive(structuredClone(message)))
 requestAnimationFrame(frame)
